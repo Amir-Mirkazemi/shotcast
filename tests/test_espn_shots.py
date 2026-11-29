@@ -170,3 +170,69 @@ def test_text_only_shot_uses_roster_when_team_name_in_text_differs_from_boxscore
     rows = parse_shots(summary, "9", "ger.1")
     assert [(r["player"], r["team"]) for r in rows] == [("Thomas Müller", "Bayern Munich"),
                                                         ("Jeremiah St. Juste", "Hertha Berlin")]
+
+
+# ---- old matches (World Cup 2018) publish goals, woodwork and penalties as plain text, no structured play
+def _txt(seq, text, secs=600.0):
+    return {"sequence": seq, "text": text, "time": {"value": secs}}
+
+
+BOX = {"boxscore": {"teams": [{"team": {"displayName": "Russia"}}, {"team": {"displayName": "Egypt"}}]}}
+OLD = [
+    _txt(1, "Goal! Russia 1, Egypt 0. Own Goal by Ahmed Fathy"),            # own goal line is not a shot
+    _txt(2, "Goal! Russia 2, Egypt 0. Denis Cheryshev (Russia) left footed shot from the centre of the box to "
+            "the bottom right corner. Assisted by Mario Fernandes."),
+    _txt(3, "Goal! Russia 3, Egypt 1. Mohamed Salah (Egypt) converts the penalty with a left footed shot to the "
+            "top right corner."),
+    _txt(4, "Ivan Perisic (Egypt) hits the left post with a right footed shot from the centre of the box."),
+    _txt(5, "Penalty missed! Still Russia 3, Egypt 1. Bryan Ruiz (Egypt) hits the bar with a left footed shot."),
+    _txt(6, "Own Goal by Ahmed Fathy, Egypt. Russia 1, Egypt 0."),
+]
+
+
+def test_old_text_only_goals_woodwork_and_penalties_are_parsed():
+    rows = {r["player"]: r for r in parse_shots({**BOX, "commentary": OLD}, "1", "fifa.world")}
+    assert set(rows) == {"Denis Cheryshev", "Mohamed Salah", "Ivan Perisic", "Bryan Ruiz"}      # no own goals
+    c, sal, per, ruiz = (rows[k] for k in ("Denis Cheryshev", "Mohamed Salah", "Ivan Perisic", "Bryan Ruiz"))
+    assert c["is_goal"] and c["outcome"] == "goal" and c["assist_player"] == "Mario Fernandes" and not c["has_location"]
+    assert sal["situation"] == "penalty" and sal["is_goal"] and sal["team"] == "Egypt"
+    assert per["outcome"] == "woodwork" and not per["on_target"]
+    assert ruiz["outcome"] == "off_target" and ruiz["situation"] == "penalty"
+
+
+def test_shootout_kicks_are_not_shots_structured_or_text():
+    def kick(i, text, secs=7200.0, ptype="Penalty - Scored"):
+        e = _play(ptype, text, ["K %d" % i])
+        e["play"]["id"] = str(100 + i)
+        e["play"]["clock"] = {"value": secs}
+        return e
+    regular = _play("Shot On Target", "Attempt saved. A B (Home) right footed shot from the centre of the box.", ["A B"])
+    commentary = [regular,
+                  kick(1, "Goal! Home 1, Away 1(1). K 1 (Home) converts the penalty with a right footed shot."),
+                  kick(2, "Penalty saved! K 2 (Away) fails to capitalise.", ptype="Penalty - Saved"),     # no score in text
+                  _txt(9, "Goal! Home 1(2), Away 1(1). K 3 (Home) converts the penalty with a right footed shot.")]
+    rows = parse_shots({"boxscore": {"teams": [{"team": {"displayName": "Home"}}, {"team": {"displayName": "Away"}}]},
+                        "commentary": commentary}, "1", "fifa.world")
+    assert [r["player"] for r in rows] == ["A B"]
+
+
+def test_a_penalty_in_extra_time_without_a_shootout_is_kept():
+    e = _play("Penalty - Scored", "Goal! Home 2, Away 1. P G (Home) converts the penalty with a right footed shot.", ["P G"])
+    e["play"]["clock"] = {"value": 7200.0}
+    assert len(parse_shots({"commentary": [e]}, "1", "fifa.world")) == 1
+
+
+def test_a_text_twin_of_a_structured_goal_is_not_counted_twice():
+    goal = _play("Goal", "Goal! Home 1, Away 0. A B (Home) right footed shot to the top left corner.", ["A B"])
+    goal["play"]["clock"] = {"value": 600.0}
+    twin = _txt(7, "Goal! Home 1, Away 0. A B (Home) right footed shot to the top left corner.", 610.0)
+    box = {"boxscore": {"teams": [{"team": {"displayName": "Home"}}, {"team": {"displayName": "Away"}}]}}
+    rows = parse_shots({**box, "commentary": [goal, twin]}, "1", "eng.1")
+    assert len(rows) == 1 and rows[0]["has_location"]
+
+
+def test_korea_republic_resolves_to_south_korea():
+    box = {"boxscore": {"teams": [{"team": {"displayName": "South Korea"}}, {"team": {"displayName": "Sweden"}}]}}
+    t = _txt(1, "Attempt missed. Koo Ja-Cheol (Korea Republic) header from the centre of the box is close, but "
+                "misses to the left. Assisted by Kim Min-Woo with a cross")
+    assert parse_shots({**box, "commentary": [t]}, "1", "fifa.world")[0]["team"] == "South Korea"

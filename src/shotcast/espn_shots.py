@@ -102,10 +102,15 @@ def _norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", folded.lower().replace("&", "and"))
 
 
+# ESPN's commentary sometimes names a team differently from its boxscore ("Korea Republic" / "South Korea").
+_ALIAS = {"korearepublic": "southkorea", "iriran": "iran", "unitedstatesofamerica": "unitedstates"}
+
+
 def resolve_team(name: str, team_names: dict[str, str]) -> str | None:
     """Match a team name from commentary text to a boxscore team. Exact (normalised) first, then a
     unique containment match ("Bournemouth" in "AFC Bournemouth"); ambiguous matches return None."""
     key = _norm(name)
+    key = _ALIAS.get(key, key)
     if key in team_names:
         return team_names[key]
     if len(key) < 4:
@@ -115,6 +120,12 @@ def resolve_team(name: str, team_names: dict[str, str]) -> str | None:
 
 
 _TEXT_SHOT = re.compile(r"^(?:Attempt|Penalty) (missed|saved|blocked)\. (.+?) \((.+?)\) ")
+# Older matches (World Cup 2018, say) publish goals, woodwork hits and missed penalties as plain text too.
+_TEXT_GOAL = re.compile(r"^Goal!\s+[^.]*?\d\)?\.\s+(.+?) \((.+?)\) ")
+_TEXT_WOOD = re.compile(r"^(.+?) \((.+?)\) hits the (?:bar|(?:left |right )?post|woodwork)\b")
+_TEXT_PEN = re.compile(r"^Penalty (missed|saved)! (?:Still )?[^.]*?\d\)?\.\s+(.+?) \((.+?)\) ")
+# "Germany 1, Paraguay 1(1)": the bracketed number is the shoot-out score
+_SHOOTOUT_SCORE = re.compile(r"\d\(\d+\)")
 _ASSIST = re.compile(r"Assisted by (.+?)(?: with | following |\.|$)")
 _TEXT_OUTCOME = {"missed": ("off_target", False), "saved": ("saved", True), "blocked": ("blocked", False)}
 
@@ -143,18 +154,52 @@ def _team_for_player(player: str, roster: tuple[dict[str, str], dict[str, str]])
     return full.get(_norm(player)) or last.get(_norm(player.split()[-1] if player.split() else ""))
 
 
+def shootout_ids(commentary: list[dict]) -> set[str]:
+    """Ids of penalty shoot-out kicks. They are not shots (ESPN's own shot totals leave them out), so they
+    must not be counted. A kick is recognised by a bracketed shoot-out score in its text or a fifth period;
+    missed and saved kicks carry no score, so once a match is known to have a shoot-out they are found by
+    the clock."""
+    ids: set[str] = set()
+    has = False
+    for e in commentary:
+        play = e.get("play") or {}
+        text = play.get("text") or e.get("text") or ""
+        if (((play.get("period") or {}).get("number") or 0) >= 5) or _SHOOTOUT_SCORE.search(text):
+            ids.add(entry_play_id(e))
+            has = True
+    if has:
+        for e in commentary:
+            play = e.get("play") or {}
+            text = play.get("text") or e.get("text") or ""
+            clock = (play.get("clock") or {}).get("value") or (e.get("time") or {}).get("value") or 0
+            if text.startswith(("Penalty saved", "Penalty missed")) and clock >= 7200:
+                ids.add(entry_play_id(e))
+    return ids
+
+
 def _text_only_shot(entry: dict, team_names: dict[str, str], event_id: str, league: str,
                     roster: tuple[dict[str, str], dict[str, str]] = ({}, {})) -> dict | None:
     """Shots that ESPN publishes as plain commentary text with no structured `play` (no coordinates)."""
     text = entry.get("text") or ""
-    m = _TEXT_SHOT.match(text)
-    if not m:
+    if _SHOOTOUT_SCORE.search(text):
         return None
-    kind, player, team_txt = m.groups()
+    if (m := _TEXT_SHOT.match(text)):
+        kind, player, team_txt = m.groups()
+        outcome, on_target = _TEXT_OUTCOME[kind]
+    elif (m := _TEXT_GOAL.match(text)):
+        player, team_txt = m.groups()
+        outcome, on_target = "goal", True
+    elif (m := _TEXT_PEN.match(text)):
+        kind, player, team_txt = m.groups()
+        outcome, on_target = _TEXT_OUTCOME[kind]
+    elif (m := _TEXT_WOOD.match(text)):
+        player, team_txt = m.groups()
+        outcome, on_target = "woodwork", False
+    else:
+        return None
     team = resolve_team(team_txt, team_names) or _team_for_player(player, roster)
     if team is None:
         return None
-    outcome, on_target = _TEXT_OUTCOME[kind]
     body = next((n for n, rx in _BODY if rx.search(text)), "other")
     zone = _ZONE.search(text)
     assist = _ASSIST.search(text)
@@ -163,7 +208,7 @@ def _text_only_shot(entry: dict, team_names: dict[str, str], event_id: str, leag
         "league": league, "event_id": str(event_id), "play_id": entry_play_id(entry),
         "period": None, "seconds": t.get("value"), "wallclock": None, "team": team, "player": player,
         "assist_player": assist.group(1) if assist else None, "outcome": outcome, "on_target": on_target,
-        "is_goal": False, "body_part": body, "situation": _situation("", text),
+        "is_goal": outcome == "goal", "body_part": body, "situation": _situation("", text),
         "assist_is_cross": bool(_CROSS.search(text)), "assist_is_through_ball": bool(_THROUGH.search(text)),
         "zone_text": zone.group(1).lower() if zone else None, "x": None, "y": None, "goal_y": None,
         "has_location": False, "raw_text": text,
@@ -175,7 +220,10 @@ def parse_shots(summary: dict[str, Any], event_id: str, league: str) -> list[dic
     team_names = {_norm(t["team"]["displayName"]): t["team"]["displayName"]
                   for t in summary.get("boxscore", {}).get("teams", []) if t.get("team")}
     roster = roster_teams(summary)
+    skip = shootout_ids(summary.get("commentary", []))
     for entry in summary.get("commentary", []):
+        if entry_play_id(entry) in skip:
+            continue
         play = entry.get("play")
         if not play:
             extra = _text_only_shot(entry, team_names, event_id, league, roster)
@@ -225,4 +273,16 @@ def parse_shots(summary: dict[str, Any], event_id: str, league: str) -> list[dic
                 "raw_text": text,
             }
         )
-    return rows
+    return _without_text_twins(rows)
+
+
+def _without_text_twins(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A goal, woodwork hit or penalty that ESPN lists both as a structured play and as a plain-text line is
+    one shot. Keep the structured one (it has coordinates) and drop its text twin."""
+    structured = [r for r in rows if not str(r["play_id"]).startswith("text:")]
+    def twin(r: dict) -> bool:
+        return (str(r["play_id"]).startswith("text:")
+                and (r["outcome"] in ("goal", "woodwork") or r["situation"] == "penalty")
+                and any(o["player"] == r["player"] and o["team"] == r["team"] and o["outcome"] == r["outcome"]
+                        and abs((o["seconds"] or 0) - (r["seconds"] or 0)) <= 120 for o in structured))
+    return [r for r in rows if not twin(r)]

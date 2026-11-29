@@ -202,9 +202,14 @@ _WOODWORK = re.compile(r"\bhits? the .*\b(post|bar|woodwork)\b")
 
 def suspicious_lines(summary: dict, shots: list[dict]) -> list[str]:
     """Lines that look like shots but were not parsed, plus possible duplicate shots (diagnostics)."""
+    from .espn_shots import shootout_ids
+
     parsed = {s["play_id"] for s in shots}
+    skip = shootout_ids(summary.get("commentary", []))
     out = []
     for e in summary.get("commentary", []):
+        if entry_play_id(e) in skip:
+            continue
         p = e.get("play") or {}
         text = e.get("text") or ""
         pid = entry_play_id(e)
