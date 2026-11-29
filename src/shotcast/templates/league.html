@@ -15,6 +15,7 @@
 {% for b in boards %}<div class="panel" id="t-{{ b.id }}"{% if not loop.first %} hidden{% endif %}>{{ m.board(b) }}</div>{% endfor %}
 <div id="filtered" hidden></div>
 </div>
+{% if cov.matches >= 20 and cov.ok * 2 < cov.matches %}<p class="note">ESPN publishes only the key events (goals, cards, some shots) for most {{ name }} matches, so shot maps and expected goals are incomplete here. Goals, shots, shots on target and assists come from ESPN's player statistics, and only {{ cov.ok|thousands }} of {{ cov.matches|thousands }} matches have a full shot-by-shot record.</p>{% endif %}
 {% if not cov.with_lineup %}<p class="note">Minutes and appearances are not stored for this competition yet, so per-90 rates are unavailable.</p>{% endif %}
 <h2>Latest results</h2>
 {{ m.results(results) }}

@@ -196,3 +196,21 @@ def test_backfill_target_files_parse_and_cover_the_missing_competitions():
                                                                  ("fifa.world", "2018"), ("uefa.euro", "2024")}
     assert {t["league"] for t in saudi} == {"ksa.1"} and min(str(t["from"]) for t in saudi) <= "2023-01-01"
     assert all(str(t["from"]) < str(t["to"]) for t in tour + saudi)
+
+
+def test_league_page_warns_when_shot_detail_is_mostly_missing(tmp_path):
+    import json as _json
+
+    s = LocalStore(tmp_path / "data")
+    for i in range(24):
+        rec = {"league": "ksa.1", "event_id": str(i), "coverage": "mismatch" if i < 20 else "ok",
+               "date": f"2026-0{1 + i // 10}-{1 + i % 9:02d}T18:00Z",
+               "teams": [{"name": "Al Nassr", "home": True, "score": "1"}, {"name": "Al Hilal", "home": False, "score": "0"}],
+               "players": [{"team": "Al Nassr", "athlete_id": "1", "player": "Cristiano Ronaldo", "shots": 4,
+                            "shots_on_target": 2, "goals": 1, "assists": 0, "own_goals": 0}],
+               "lineup": [], "shots": []}
+        s.write_bytes(f"espn/matches/ksa.1/{i}.json", _json.dumps(rec).encode())
+    out = tmp_path / "site"
+    site.build(s, out)
+    page = (out / "ksa.1.html").read_text()
+    assert "Saudi Pro League" in page and "only the key events" in page and "4 of 24" in page
