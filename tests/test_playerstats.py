@@ -125,3 +125,9 @@ def test_site_build_without_enough_shots_hides_xg_and_says_why(tmp_path):
     assert "Not published yet: needs at least 5,000 shots" in (out / "method.html").read_text()
     for page in out.glob("p-eng.1-*.html"):
         assert "xG, no penalties" not in page.read_text()
+
+
+def test_xg_is_left_out_when_most_shots_have_no_location():
+    from shotcast.playerstats import xg_reliable
+    assert xg_reliable({"located": 60, "shots_all": 100})
+    assert not xg_reliable({"located": 0, "shots_all": 353})

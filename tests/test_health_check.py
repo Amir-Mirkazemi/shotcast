@@ -78,3 +78,14 @@ def test_main_exits_nonzero_when_stale_and_zero_when_fresh(tmp_path):
     today = datetime.now(timezone.utc).date().isoformat()
     s.write_bytes("espn/matches/eng.1/2.json", json.dumps(rec("eng.1", "2", today)).encode())
     assert main(["--root", str(tmp_path), "--max-days", "4"]) == 0
+
+
+def test_one_silent_competition_raises_the_alert_but_a_between_seasons_one_does_not(tmp_path):
+    s = LocalStore(tmp_path)
+    recs = [rec("eng.1", "1", "2025-09-10"),                    # fresh, so the overall check passes
+            rec("esp.1", "2", "2025-08-01"),                    # 42 days silent: played recently, now late
+            rec("fifa.world", "3", "2025-01-01")]               # 254 days silent: between seasons, expected
+    r = build_report(s, recs, [], today=date(2025, 9, 12))
+    assert [x["league"] for x in r["leagues"] if x["late"]] == ["esp.1"]
+    found = problems(r, 4)
+    assert len(found) == 1 and "esp.1" in found[0] and "42 days" in found[0]

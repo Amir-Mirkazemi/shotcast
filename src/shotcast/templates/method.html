@@ -22,6 +22,7 @@
 <div class="tablewrap"><table><thead><tr><th class="n">Said (avg chance)</th><th class="n">Happened</th><th class="n">Shots</th></tr></thead><tbody>
 {% for c in xg.calibration %}<tr><td class="n">{{ "%.1f"|format(100 * c.predicted) }}%</td><td class="n">{{ "%.1f"|format(100 * c.actual) }}%</td><td class="n">{{ c.n|thousands }}</td></tr>{% endfor %}
 </tbody></table></div>
+{% set u = xg.results[xg.used] %}{% if u.actual and u.predicted > 1.05 * u.actual %}<p class="note"><b>Known limit.</b> In this test the model predicts {{ ((u.predicted / u.actual - 1) * 100)|round|int }}% more goals than happened, and the table above shows the same gap in every group. The test periods are later than the matches the model learned from, and their goal rate is lower, so a shot's xG runs high on average. Use xG to compare players with each other, not as an exact count of goals.</p>{% endif %}
 <p class="note">Player pages show non-penalty xG next to non-penalty goals, and xA, the xG of shots a player set up (only where ESPN names the assister). Neither includes shots without a location. xG here is not StatsBomb's or Opta's: it has no defender positions, pass type or goalkeeper position, so use it to compare shot quality, not as a verdict on a finisher.</p>
 {% elif xg.reason %}
 <h2>Expected goals (xG)</h2>

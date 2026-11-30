@@ -3,8 +3,9 @@
     python -m shotcast.health_check --max-days 4          # prints the report, exits 1 when data is stale
     python -m shotcast.health_check --publish-dbt dbt/target/run_results.json
 
-"Stale" means no competition has a newer match than --max-days ago. Individual competitions go quiet in
-the off-season, so they are shown on the page but do not trigger the alert on their own.
+"Stale" means no competition has a newer match than --max-days ago. A single competition also raises the
+alert when it played within the last 60 days but has been silent for more than 25 (a broken feed for one
+league that the other leagues would otherwise hide). Competitions silent for longer are between seasons.
 """
 from __future__ import annotations
 
@@ -17,6 +18,8 @@ from .leaderboard import read_valid
 from .logs import configure, read_runs
 from .storage import Store, get_store
 
+LATE_DAYS = 25      # in season but silent this long: longer than a winter break or an international window
+QUIET_DAYS = 60     # silent longer than this: the competition is between seasons, which is expected
 DBT_KEY = "health/dbt_espn.json"
 LOAD_KEY = "health/warehouse_load.json"
 log = logging.getLogger("shotcast.health")
@@ -46,6 +49,7 @@ def build_report(store: Store, recs: list[dict], invalid: list[dict], today: dat
         leagues.append({
             "league": lg, "matches": len(rs), "first": dates[0], "last": dates[-1],
             "days_since": (today - date.fromisoformat(dates[-1])).days,
+            "late": LATE_DAYS < (today - date.fromisoformat(dates[-1])).days <= QUIET_DAYS,
             "ok_pct": _pct(sum(1 for r in rs if r.get("coverage") == "ok"), len(rs)),
             "lineup_pct": _pct(sum(1 for r in rs if r.get("lineup")), len(rs)),
             "located_pct": _pct(located, len(shots)),
@@ -77,6 +81,10 @@ def problems(report: dict, max_days: int) -> list[str]:
     out = []
     if stale(report, max_days):
         out.append(f"no new matches for {report['days_since_newest']} days (limit {max_days})")
+    for lg in report["leagues"]:
+        if lg.get("late"):
+            out.append(f"{lg['league']} has had no new match for {lg['days_since']} days, "
+                       f"though it played within the last {QUIET_DAYS}")
     if report["invalid"]["count"]:
         out.append(f"{report['invalid']['count']} match files fail the data contract")
     dbt = report.get("dbt")

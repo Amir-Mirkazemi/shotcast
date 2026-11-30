@@ -15,7 +15,7 @@
 <div class="tablewrap"><table class="sortable"><thead><tr><th>Competition</th><th class="n">Matches</th><th>Newest match</th><th class="n">Days ago</th><th class="n opt">Reconciled</th><th class="n opt">With lineup</th><th class="n opt">Shots located</th></tr></thead><tbody>
 {% for c in r.leagues %}<tr><td>{{ c.name }}</td><td class="n">{{ c.matches|thousands }}</td><td>{{ c.last }}</td><td class="n">{{ c.days_since }}</td><td class="n opt">{{ "%.1f%%"|format(c.ok_pct) if c.ok_pct is not none else "-" }}</td><td class="n opt">{{ "%.1f%%"|format(c.lineup_pct) if c.lineup_pct is not none else "-" }}</td><td class="n opt">{{ "%.1f%%"|format(c.located_pct) if c.located_pct is not none else "-" }}</td></tr>{% endfor %}
 </tbody></table></div>
-<p class="note">A competition that is between seasons shows a growing number of days. That is expected. The daily alert only fires when no competition has received a match for several days.</p>
+<p class="note">A competition that is between seasons shows a growing number of days. That is expected. The daily alert fires when no competition has received a match for several days, or when one that played in the last 60 days has been silent for more than 25.</p>
 
 <h2>Data contract{{ " " }}{{ chip(r.invalid.count == 0, "all files pass", "files failing") }}</h2>
 <p class="note">Every stored match file is checked before it is used: two distinct teams with exactly one home side, scores that are whole numbers, an ISO date, player rows only for those two teams, no player with more shots on target than shots (a goal with no listed shot is allowed), minutes between 0 and 150, and only known shot outcomes. A file that fails is quarantined with its reasons and left out of every page.</p>

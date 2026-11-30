@@ -214,3 +214,14 @@ def test_league_page_warns_when_shot_detail_is_mostly_missing(tmp_path):
     site.build(s, out)
     page = (out / "ksa.1.html").read_text()
     assert "Saudi Pro League" in page and "only the key events" in page and "4 of 24" in page
+
+
+def test_seo_files_list_pages_but_not_match_pages():
+    from shotcast.site import seo_files
+    files = {"index.html": "", "eng.1.html": "", "p-eng.1-1.html": "", "m-eng.1-9.html": "", "data/eng.1.json": ""}
+    out = seo_files(files, "https://x.github.io/shotcast", "2026-11-29")
+    assert "https://x.github.io/shotcast/eng.1.html" in out["sitemap.xml"]
+    assert "m-eng.1-9" not in out["sitemap.xml"] and "eng.1.json" not in out["sitemap.xml"]
+    assert "<loc>https://x.github.io/shotcast/</loc>" in out["sitemap.xml"]
+    assert "Sitemap: https://x.github.io/shotcast/sitemap.xml" in out["robots.txt"]
+    assert "sitemap.xml" not in seo_files(files, "", "2026-11-29")

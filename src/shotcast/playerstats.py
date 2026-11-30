@@ -72,8 +72,18 @@ def metrics(rows: list[dict], agg: dict[str, dict]) -> dict[str, dict]:
             "avg_dist": x["dist_sum"] / shots if shots else None,
             "xg": x.get("xg", 0.0) if x else None, "goals_np": x.get("goals", 0.0) if x else None,
             "xa": x.get("xa", 0.0) if agg else None,
-            "pens": int(x.get("pens", 0)), "located": int(shots), "ok": ok}
+            "pens": int(x.get("pens", 0)), "located": int(shots),
+            "shots_all": int(r.get("shots") or 0), "ok": ok}
     return out
+
+
+MIN_LOCATED_SHARE = 0.5
+
+
+def xg_reliable(v: dict) -> bool:
+    """xG only counts shots with a location. A player whose shots are mostly unlocated (Saudi seasons, say)
+    would show an xG far below his goals, which says nothing about his finishing, so his xG is left out."""
+    return v["located"] >= MIN_LOCATED_SHARE * v["shots_all"]
 
 
 def percentile_bars(m: dict[str, dict]) -> dict[str, list[dict]]:
@@ -125,8 +135,9 @@ def profiles(rows: list[dict], scored: list[dict], links: dict[str, str]) -> dic
     out: dict[str, dict] = {}
     for aid, v in m.items():
         out[aid] = {
-            "xg": None if v["xg"] is None else {"xg": v["xg"], "goals": v["goals_np"], "xa": v["xa"],
-                                                "pens": v["pens"], "located": v["located"]},
+            "xg": None if v["xg"] is None or not xg_reliable(v) else {
+                "xg": v["xg"], "goals": v["goals_np"], "xa": v["xa"], "pens": v["pens"],
+                "located": v["located"]},
             "bars": bars.get(aid, []),
             "similar": [{"name": info[o]["player"], "team": info[o]["team"], "sim": int(sc),
                          "url": links.get(o, "")} for o, sc in sim.get(aid, [])],

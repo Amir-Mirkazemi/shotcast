@@ -571,6 +571,19 @@ def _compare_files(allrows: list[dict], linked: set, model: dict, career: dict,
     return files
 
 
+def seo_files(files: dict[str, str], base: str, day: str) -> dict[str, str]:
+    """robots.txt always; sitemap.xml when the public address is known. Match pages are left out: there are
+    thousands of them and each is a minor page, so the sitemap lists the pages a visitor would search for."""
+    out = {"robots.txt": "User-agent: *\nAllow: /\n" + (f"Sitemap: {base}/sitemap.xml\n" if base else "")}
+    if base:
+        pages = sorted(n for n in files if n.endswith(".html") and not n.startswith("m-"))
+        urls = "".join(f"  <url><loc>{base}/{'' if n == 'index.html' else n}</loc><lastmod>{day}</lastmod></url>\n"
+                       for n in pages)
+        out["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+    return out
+
+
 def build(store, out_dir: str | Path, now: datetime | None = None, top_n: int = 50) -> list[Path]:
     recs, invalid = read_valid(store)
     players, coverage = totals_from_records(recs)
@@ -633,6 +646,7 @@ def build(store, out_dir: str | Path, now: datetime | None = None, top_n: int = 
                            "shots_on_target": r["shots_on_target"], "goals": r["goals"], "assists": r["assists"]})
         for t in v["teams"].values():
             files[team_url(lg, t["name"])] = team_page(lg, t, v, linked)
+    files.update(seo_files(files, SITE_URL, stamp[:10]))
     files["players.json"] = json.dumps(search, separators=(",", ":"), ensure_ascii=False)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
