@@ -245,3 +245,12 @@ def test_player_note_explains_an_empty_shot_map_in_plain_words(tmp_path):
     page = (out / "p-ksa.1-1.html").read_text()
     assert "ESPN gave no pitch positions" in page and "parsed shots" not in page
     assert (out / "404.html").exists() and (out / "robots.txt").exists()
+
+
+def test_thumbnail_maps_are_capped_keep_every_goal_and_skip_tooltips():
+    shots = [{"x": 90.0, "y": 40.0 + (i % 20), "o": "saved", "m": 10, "d": "", "b": "", "s": ""} for i in range(400)]
+    shots += [{"x": 95.0, "y": 50.0, "o": "goal", "m": 20, "d": "", "b": "", "s": ""} for _ in range(8)]
+    svg, drawn = site.shot_map(shots, mini=True, limit=120)
+    assert drawn == 120 and svg.count("class=\"dot ") == 120 and svg.count("s-goal") == 8 and "<title>" not in svg
+    full, n = site.shot_map(shots)
+    assert n == 408 and "<title>" in full                     # the full-size map keeps every shot and its tooltip

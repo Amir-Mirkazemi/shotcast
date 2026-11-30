@@ -266,3 +266,6 @@ footer { color:var(--muted); font-size:.82rem; padding:34px 0 48px; margin-top:4
   radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.35), transparent) left center / 14px 100% no-repeat scroll,
   radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.35), transparent) right center / 14px 100% no-repeat scroll,
   var(--panel); }
+
+/* the cards below the first screen are drawn only when they scroll near */
+.wcard { content-visibility:auto; contain-intrinsic-size:auto 340px; }

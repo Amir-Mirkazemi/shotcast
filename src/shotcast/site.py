@@ -218,28 +218,41 @@ _PITCH = (
     '<circle cx="340" cy="110" r="3" fill="var(--pline)"/>')
 
 
-def shot_map(shots: list[dict], mini: bool = False) -> tuple[str, int]:
+HOME_DOTS = 120       # dots per thumbnail on the home page: keeps the page light for phones
+
+
+def shot_map(shots: list[dict], mini: bool = False, limit: int | None = None) -> tuple[str, int]:
     """Half-pitch SVG, attacking goal at the top. Returns (svg, number of shots drawn).
-    mini: a tighter crop of the attacking third with larger dots, for cards."""
-    dots, drawn = [], 0
+    mini: a tighter crop of the attacking third with larger dots, for cards. limit: draw at most this many dots,
+    keeping every goal and an even spread of the rest (a thumbnail does not need 500 of them; the browser does)."""
+    kept = []
     for s in sorted(shots, key=lambda s: s["o"] == "goal"):            # goals last, so they sit on top
         if s["x"] is None:
             continue
-        cx, cy = s["y"] / 100 * 680, (100 - s["x"]) / 100 * 1050
+        cy = (100 - s["x"]) / 100 * 1050
         if cy > (400 if mini else 540):                              # beyond the halfway line (or the crop)
             continue
-        drawn += 1
-        tip = " · ".join(t for t in (f"{s['m']}'" if s["m"] is not None else "", s["d"],
-                                     BODY.get(s["b"], ""), SITUATION.get(s["s"], ""),
-                                     OUTCOMES.get(s["o"], "")) if t)
+        kept.append(s)
+    if limit and len(kept) > limit:
+        goals = [s for s in kept if s["o"] == "goal"][:limit // 2]
+        rest = [s for s in kept if s["o"] != "goal"]
+        room = limit - len(goals)
+        rest = [rest[i * len(rest) // room] for i in range(room)]
+        kept = rest + goals
+    dots = []
+    for s in kept:
+        cx, cy = s["y"] / 100 * 680, (100 - s["x"]) / 100 * 1050
         r = (12 if s["o"] == "goal" else 6.5) if mini else (11 if s["o"] == "goal" else 8)
-        dots.append(f'<circle class="dot s-{escape(str(s["o"]))}" cx="{cx:.0f}" cy="{cy:.0f}" r="{r}">'
-                    f'<title>{escape(tip)}</title></circle>')
+        tip = ""
+        if not limit:                                                # tooltips only on full-size maps
+            text = " · ".join(t for t in (f"{s['m']}'" if s["m"] is not None else "", s["d"],
+                                          BODY.get(s["b"], ""), SITUATION.get(s["s"], ""),
+                                          OUTCOMES.get(s["o"], "")) if t)
+            tip = f"<title>{escape(text)}</title>"
+        dots.append(f'<circle class="dot s-{escape(str(s["o"]))}" cx="{cx:.0f}" cy="{cy:.0f}" r="{r}">{tip}</circle>')
     box = "-20 -28 720 450" if mini else "-20 -28 720 580"
     svg = (f'<svg viewBox="{box}" role="img" aria-label="Shot map">{_PITCH}{"".join(dots)}</svg>')
-    return svg, drawn
-
-
+    return svg, len(kept)
 
 
 # ---------------------------------------------------------------- templates
@@ -327,8 +340,8 @@ def index_page(model: dict, players_n: int, stamp: str, notes: list[dict], watch
     hero = None
     if watch:
         w = watch[0]
-        hero = {**w, "svg": Markup(shot_map(w["shots"], mini=True)[0])}
-    cards_w = [{**w, "svg": Markup(shot_map(w["shots"], mini=True)[0])} for w in watch]
+        hero = {**w, "svg": Markup(shot_map(w["shots"], mini=True, limit=HOME_DOTS)[0])}
+    cards_w = [{**w, "svg": Markup(shot_map(w["shots"], mini=True, limit=HOME_DOTS)[0])} for w in watch]
     return render("index.html", title=f"{SITE_NAME}: shots, goals and shot maps by player",
                   desc="Automatically updated player leaderboards, shot maps and forecasts for the top soccer competitions.",
                   path="index.html", image="og-home.png", page_id="leagues", total=total, players_n=players_n,
