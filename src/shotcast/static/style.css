@@ -251,3 +251,18 @@ footer { color:var(--muted); font-size:.82rem; padding:34px 0 48px; margin-top:4
 .similar li { display:grid; grid-template-columns:1fr auto 44px; gap:12px; align-items:baseline; padding:10px 14px; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
 .similar small { color:var(--muted); } .similar b { text-align:right; color:var(--accent-hi); font-variant-numeric:tabular-nums; }
 @media (max-width:640px) { .pct { grid-template-columns:110px 1fr 46px 28px; gap:8px; font-size:.84rem; } .similar li { grid-template-columns:1fr 40px; } .similar small { display:none; } }
+
+.lost { padding:56px 0 40px; max-width:620px; }
+.lost h1 { margin:0 0 10px; }
+.lost p { color:var(--muted); }
+.lost-links { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:22px; font-weight:600; }
+
+/* keyboard focus must be visible on the search boxes, whose own outline is off */
+.hsearch input:focus-visible, .search:focus-visible { outline:2px solid var(--accent-hi); outline-offset:2px; }
+/* wide tables: a soft edge shows when there is more to scroll sideways */
+.tablewrap { background:
+  linear-gradient(to right, var(--panel) 30%, transparent) left center / 40px 100% no-repeat local,
+  linear-gradient(to left, var(--panel) 30%, transparent) right center / 40px 100% no-repeat local,
+  radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.35), transparent) left center / 14px 100% no-repeat scroll,
+  radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.35), transparent) right center / 14px 100% no-repeat scroll,
+  var(--panel); }

@@ -48,7 +48,7 @@
 
   function render() {
     const { a, b } = picks;
-    if (!a && !b) { out.innerHTML = '<p class="note">Pick two players to compare.</p>'; return; }
+    if (!a && !b) { out.innerHTML = '<p class="note">Pick two players above to see their totals, accuracy and shot maps side by side.</p>'; return; }
     const head = p => p ? '<div class="cmp-head" style="--kc:' + esc(p.color) + '">' + shirt(p) + '<div><h2><a href="' + esc(p.url) + '">' + esc(p.name) + '</a></h2><span>' + esc(p.team) + ' · ' + esc(p.comp) + '</span></div></div>'
       : '<div class="cmp-head empty"><span>Pick a second player</span></div>';
     let html = '<div class="cmp-grid">' + head(a) + head(b) + '</div>';

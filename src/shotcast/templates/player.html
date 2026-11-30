@@ -11,9 +11,9 @@
 <div class="mapbox"><div><div class="pitch">{{ svg }}</div>
   <div class="legend">{% for k, c in legend %}<span><i style="background:var(--{{ c }})"></i>{{ OUTCOMES[k] }}</span>{% endfor %}</div></div>
   <div class="chartbox">{% for title, items in charts %}<h3>{{ title }}</h3><div class="chart" role="img" aria-label="{{ title }} breakdown" data-items='{{ items|tojson }}'></div>{% endfor %}</div></div>
-<p class="note">{{ drawn }} of {{ n_shots }} parsed shots have a usable location and lie in the attacking half. The outcome, body-part and situation counts come from the parsed commentary, so they can differ slightly from the totals above, which are ESPN's own player statistics (ESPN counts some blocked shots as on target).</p>
+<p class="note">{% if drawn == 0 %}ESPN gave no pitch positions for these shots, so the map is empty. This is common in competitions where ESPN publishes only key events, such as the Saudi Pro League. The totals above come from ESPN's player statistics and are not affected.{% elif drawn < n_shots * 0.8 %}The map shows {{ drawn }} of the {{ n_shots }} shots we could read from match commentary; ESPN gave a position for only those. The totals above come from ESPN's player statistics.{% else %}The map shows {{ drawn }} of {{ n_shots }} shots read from match commentary. Counts by outcome, body part and situation come from the same shots, so they can differ slightly from the totals above, which are ESPN's own player statistics (ESPN counts some blocked shots as on target).{% endif %}</p>
 {% else %}
-<p class="note">No located shots are stored for this player yet.</p>
+<p class="note">ESPN has not provided shot positions for this player. The totals above come from ESPN's player statistics.</p>
 {% endif %}
 
 {% if profile and profile.bars %}

@@ -131,4 +131,9 @@
     }), { threshold: 0.35 });
     document.querySelectorAll('.wcard .pitch').forEach(p => io.observe(p));
   }
+
+  /* a table that scrolls sideways must be reachable and named for keyboard and screen-reader users */
+  document.querySelectorAll('.tablewrap').forEach(el => {
+    if (el.scrollWidth > el.clientWidth) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Table, scrolls sideways'); }
+  });
 })();

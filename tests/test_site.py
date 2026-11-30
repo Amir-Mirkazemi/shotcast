@@ -61,7 +61,7 @@ def test_build_writes_every_page_type_escapes_names_and_maps_shots(tmp_path):
     assert "<b>Haaland" not in league and "&lt;b&gt;Haaland" in league and "José Ñ" in league
     assert "2025-08-16T" not in league and "2025-08-16 to 2025-08-16" in league   # dates, not timestamps
     player = (out / "p-eng.1-1.html").read_text()
-    assert "<svg" in player and "s-goal" in player and "1 of 2 parsed shots" in player
+    assert "<svg" in player and "s-goal" in player and "shows 1 of the 2 shots" in player
     assert "<b>Haaland" not in player
     data = json.loads((out / "players.json").read_text())
     star_row = next(p for p in data if p["player"] == star)
@@ -225,3 +225,23 @@ def test_seo_files_list_pages_but_not_match_pages():
     assert "<loc>https://x.github.io/shotcast/</loc>" in out["sitemap.xml"]
     assert "Sitemap: https://x.github.io/shotcast/sitemap.xml" in out["robots.txt"]
     assert "sitemap.xml" not in seo_files(files, "", "2026-11-29")
+
+
+def test_not_found_page_has_a_base_address_and_is_not_in_the_sitemap():
+    from shotcast import site
+    html = site.not_found_page()
+    assert "That page is not here" in html and 'name="robots" content="noindex"' in html
+    out = site.seo_files({"index.html": "", "404.html": ""}, "https://x.github.io/shotcast", "2026-11-29")
+    assert "404.html" not in out["sitemap.xml"]
+
+
+def test_player_note_explains_an_empty_shot_map_in_plain_words(tmp_path):
+    s = LocalStore(tmp_path / "data")
+    _put(s, "ksa.1", "1", "2025-08-16T14:00Z", [_p("A", "Nameless Shooter", 4, 3, goals=1, aid="1")],
+         lineup=[{"team": "A", "athlete_id": "1", "player": "Nameless Shooter", "minutes": 90}],
+         shots=[_shot("Nameless Shooter", 0.0, 0.0, outcome="goal")])
+    out = tmp_path / "site"
+    site.build(s, out)
+    page = (out / "p-ksa.1-1.html").read_text()
+    assert "ESPN gave no pitch positions" in page and "parsed shots" not in page
+    assert (out / "404.html").exists() and (out / "robots.txt").exists()

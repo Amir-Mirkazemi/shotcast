@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block head %}{% if SITE_URL %}<base href="{{ SITE_URL }}/">{% endif %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}
+<section class="lost">
+  <h1>That page is not here</h1>
+  <p>The link may be old, or the player or match is not in the stored data. Search for a player, or start from a competition.</p>
+  <div class="hsearch" style="max-width:420px"><input id="q" class="search" type="search" placeholder="Search a player, e.g. Haaland" aria-label="Search a player" autocomplete="off" data-search="qdrop"><div class="sdrop" id="qdrop" role="listbox" style="right:auto;left:0"></div></div>
+  <p class="lost-links"><a href="index.html">Home</a> <a href="best.html">Best of the best</a> <a href="forecast.html">Forecast</a> <a href="health.html">Data health</a></p>
+</section>
+{% endblock %}

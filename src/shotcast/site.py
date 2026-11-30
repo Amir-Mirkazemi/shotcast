@@ -497,6 +497,10 @@ def about_page() -> str:
                   path="about.html", image="og-home.png", page_id="about")
 
 
+def not_found_page() -> str:
+    return render("404.html", title=f"Page not found | {SITE_NAME}", desc="", path="404.html", image="", page_id="")
+
+
 def how_page(model: dict, stamp: str) -> str:
     cov = [v["cov"] for v in model["leagues"].values()]
     total, ok = sum(c["matches"] for c in cov), sum(c["ok"] for c in cov)
@@ -576,7 +580,7 @@ def seo_files(files: dict[str, str], base: str, day: str) -> dict[str, str]:
     thousands of them and each is a minor page, so the sitemap lists the pages a visitor would search for."""
     out = {"robots.txt": "User-agent: *\nAllow: /\n" + (f"Sitemap: {base}/sitemap.xml\n" if base else "")}
     if base:
-        pages = sorted(n for n in files if n.endswith(".html") and not n.startswith("m-"))
+        pages = sorted(n for n in files if n.endswith(".html") and not n.startswith("m-") and n != "404.html")
         urls = "".join(f"  <url><loc>{base}/{'' if n == 'index.html' else n}</loc><lastmod>{day}</lastmod></url>\n"
                        for n in pages)
         out["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -618,7 +622,8 @@ def build(store, out_dir: str | Path, now: datetime | None = None, top_n: int = 
         "index.html": index_page(model, len(players), stamp, home_notes, watch),
         "method.html": method_page(model, stamp, xg_card), "about.html": about_page(), "live.html": live_page(latest_fc),
         "how.html": how_page(model, stamp), "news.html": news_page(shot_notes(recs, players, lname, limit=60), linked_all),
-        "health.html": health_page(report, stamp), "forecast.html": forecast_page(latest_fc, sc), "call.html": call_page(latest_fc), "compare.html": compare_page()}
+        "health.html": health_page(report, stamp), "forecast.html": forecast_page(latest_fc, sc), "call.html": call_page(latest_fc), "compare.html": compare_page(),
+        "404.html": not_found_page()}
     files.update(match_files)
     files.update(_compare_files(allrows, linked_all, model, career, prof))
     search = []
