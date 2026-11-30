@@ -59,7 +59,7 @@ def metrics(rows: list[dict], agg: dict[str, dict]) -> dict[str, dict]:
         aid = r.get("athlete_id")
         if not aid:
             continue
-        x, mins = agg.get(aid, {}), r["minutes"]
+        x, mins = agg.get(aid, {}), r.get("rate_min", r["minutes"])
         ok = bool(r["lineup_matches"]) and mins >= MIN_MINUTES
         shots = x.get("shots", 0)
         out[aid] = {

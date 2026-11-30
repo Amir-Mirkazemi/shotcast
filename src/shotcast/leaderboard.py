@@ -22,7 +22,7 @@ PREFIX = "espn/matches/"
 def _new_row(lg: str, name: str, team: str, athlete_id: str = "") -> dict:
     return {"league": lg, "player": name, "team": team, "athlete_id": athlete_id, "matches": 0,
             "shots": 0, "shots_on_target": 0, "goals": 0, "assists": 0, "apps": 0, "minutes": 0,
-            "lineup_matches": 0,
+            "lineup_matches": 0, "rate_min": 0,
             # the same stats, but only over matches where the player's minutes are known (for per-90 rates)
             "lc_shots": 0, "lc_sot": 0, "lc_goals": 0, "lc_assists": 0,
             "last_date": ""}        # newest stored match date: used to find a player's current club
@@ -106,6 +106,8 @@ def totals_from_records(recs: list[dict]) -> tuple[dict, dict]:
             row["apps"] += 1
             row["minutes"] += int(p.get("minutes") or 0)
             row["lineup_matches"] += 1
+            if rec.get("players"):          # minutes only count toward per-90 rates when ESPN gave stat lines
+                row["rate_min"] += int(p.get("minutes") or 0)
     return players, dict(coverage)
 
 

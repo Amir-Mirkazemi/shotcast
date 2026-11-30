@@ -105,8 +105,8 @@ def replay(recs: list[dict]) -> tuple[list[dict], State]:
     for rec in sorted(recs, key=lambda r: r.get("date") or ""):
         lineup = [p for p in rec.get("lineup", []) if p.get("athlete_id") and (p.get("minutes") or 0) > 0]
         teams = rec.get("teams") or []
-        if not lineup or len(teams) != 2:
-            continue
+        if not lineup or len(teams) != 2 or not rec.get("players"):
+            continue            # no stat lines (ESPN gave a lineup only): the zeros would be unknown, not real
         keys = {t["name"]: _team_key(t["name"]) for t in teams}
         home_of = {keys[t["name"]]: 1.0 if t.get("home") else 0.0 for t in teams}
         opp_of = {keys[teams[0]["name"]]: keys[teams[1]["name"]], keys[teams[1]["name"]]: keys[teams[0]["name"]]}

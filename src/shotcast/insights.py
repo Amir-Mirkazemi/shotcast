@@ -14,8 +14,14 @@ ROLL_WINDOWS = (5, 10)
 MIN_SERIES = 5          # a form chart needs at least this many matches with a stored lineup
 
 
-def season_of(date: str) -> str:
-    """European-style season label: July starts a new season. '2025-09-14' -> '2025-26'."""
+TOURNAMENTS = ("fifa.world", "uefa.euro")
+
+
+def season_of(date: str, league: str = "") -> str:
+    """European-style season label: July starts a new season. '2025-09-14' -> '2025-26'.
+    A tournament is one event that straddles the July cut-off, so it is labelled by its calendar year."""
+    if league in TOURNAMENTS and date[:4].isdigit():
+        return date[:4]
     try:
         y, m = int(date[:4]), int(date[5:7])
     except (ValueError, IndexError):
@@ -33,7 +39,7 @@ def rolling(values: list[float], n: int) -> list[float | None]:
 
 
 def _blank() -> dict:
-    return {"apps": 0, "minutes": 0, "shots": 0, "sot": 0, "goals": 0, "assists": 0, "matches": 0}
+    return {"apps": 0, "minutes": 0, "shots": 0, "sot": 0, "goals": 0, "assists": 0, "matches": 0, "statted": 0, "rate_min": 0}
 
 
 def player_history(recs: list[dict]) -> tuple[dict[str, list[dict]], dict[str, dict]]:
@@ -47,7 +53,7 @@ def player_history(recs: list[dict]) -> tuple[dict[str, list[dict]], dict[str, d
     career: dict[str, dict] = {}
     for rec in sorted(recs, key=lambda r: (r.get("date") or "", str(r.get("event_id")))):
         date, lg = (rec.get("date") or "")[:10], rec["league"]
-        season = season_of(date)
+        season = season_of(date, lg)
         names = [t["name"] for t in rec.get("teams") or []]
         lineup = {p["athlete_id"]: p for p in rec.get("lineup") or [] if p.get("athlete_id")}
         stats = {p["athlete_id"]: p for p in rec.get("players") or [] if p.get("athlete_id")}
@@ -60,8 +66,10 @@ def player_history(recs: list[dict]) -> tuple[dict[str, list[dict]], dict[str, d
             entry = career.setdefault(aid, {"name": (lp or sp)["player"], "rows": {}})
             row = entry["rows"].setdefault((season, team, lg), _blank())
             row["matches"] += 1
+            row["statted"] += bool(rec.get("players"))
             row["apps"] += bool(lp)
             row["minutes"] += mins
+            row["rate_min"] += mins if rec.get("players") else 0
             row["shots"] += shots
             row["sot"] += sot
             row["goals"] += goals
@@ -90,7 +98,7 @@ def career_table(career: dict) -> list[dict]:
     rows = []
     for (season, team, lg), t in career["rows"].items():
         rows.append({"season": season, "team": team, "league": lg, **t,
-                     "sot90": round(t["sot"] * 90 / t["minutes"], 2) if t["minutes"] >= 600 else None})
+                     "sot90": round(t["sot"] * 90 / t["rate_min"], 2) if t["rate_min"] >= 600 else None})
     rows.sort(key=lambda r: (r["season"], r["minutes"], r["sot"]), reverse=True)
     return rows
 

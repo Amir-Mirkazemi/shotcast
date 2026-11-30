@@ -51,8 +51,8 @@ def rank_map(rows: list[dict], keys: tuple[str, ...]) -> dict[str, int]:
 
 
 def _per90(row: dict, key: str) -> float | None:
-    if row["lineup_matches"] and row["minutes"] >= MIN_MINUTES_PER90:
-        return row[key] * 90 / row["minutes"]
+    if row["lineup_matches"] and row["rate_min"] >= MIN_MINUTES_PER90:
+        return row[key] * 90 / row["rate_min"]
     return None
 
 
@@ -115,7 +115,7 @@ def featured_ids(rows: list[dict]) -> set[str]:
 
 MIN_MINUTES_BEST = 1800          # the all-competitions per-90 board needs 20 full matches of known minutes
 _SUMS = ("shots", "shots_on_target", "goals", "assists", "apps", "minutes", "lineup_matches", "matches",
-         "lc_shots", "lc_sot", "lc_goals", "lc_assists")
+         "rate_min", "lc_shots", "lc_sot", "lc_goals", "lc_assists")
 
 
 def combined_rows(players: dict) -> list[dict]:
@@ -142,7 +142,7 @@ def combined_rows(players: dict) -> list[dict]:
         merged[key] = m
     rows = list(merged.values())
     for m in rows:
-        ok = m["lineup_matches"] and m["minutes"] >= MIN_MINUTES_BEST
-        m["sot90"] = m["lc_sot"] * 90 / m["minutes"] if ok else None
+        ok = m["lineup_matches"] and m["rate_min"] >= MIN_MINUTES_BEST
+        m["sot90"] = m["lc_sot"] * 90 / m["rate_min"] if ok else None
         m["pid"] = m["athlete_id"] or m["best_pid"]
     return rows

@@ -17,6 +17,11 @@ def test_season_of_switches_in_july():
     assert ins.season_of("2026-07-01") == "2026-27" and ins.season_of("") == "unknown"
 
 
+def test_tournaments_are_labelled_by_calendar_year():
+    assert ins.season_of("2024-06-20", "uefa.euro") == ins.season_of("2024-07-14", "uefa.euro") == "2024"
+    assert ins.season_of("2024-07-14", "eng.1") == "2024-25"
+
+
 def test_rolling_needs_a_full_window():
     assert ins.rolling([1, 2, 3, 4], 3) == [None, None, 2.0, 3.0]
     assert ins.rolling([1, 2], 5) == [None, None]

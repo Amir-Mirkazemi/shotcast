@@ -57,6 +57,16 @@ def test_features_use_only_the_past():
     assert a["f"] == b["f"] and a["y"] != b["y"]
 
 
+def test_matches_without_stat_lines_are_not_zeros():
+    recs = make_recs(40)
+    for r in recs[:10]:
+        r["players"] = []                            # ESPN gave a lineup but no player statistics
+    rows, _ = replay(recs)
+    assert {r["event_id"] for r in rows}.isdisjoint({r["event_id"] for r in recs[:10]})
+    first = [r for r in rows if r["athlete_id"] == "000"][0]
+    assert first["f"][4] == 0.0                      # the stat-less matches did not count as appearances
+
+
 def test_backtest_card_is_honest_and_time_ordered():
     rows, _ = replay(make_recs())
     model, card = train_and_backtest(rows)
