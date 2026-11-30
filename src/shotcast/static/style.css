@@ -271,4 +271,5 @@ footer { color:var(--muted); font-size:.82rem; padding:34px 0 48px; margin-top:4
 .wcard { content-visibility:auto; contain-intrinsic-size:auto 340px; }
 
 /* the hero map starts empty and fills when its animation begins, so dots never flash before they pop in */
-@media (prefers-reduced-motion:no-preference) { .js .stage svg:not(.anim) .dot, .js .wcard svg:not(.anim) .dot { opacity:0; } }
+@media (prefers-reduced-motion:no-preference) and (min-width:801px) { .js .stage svg:not(.anim) .dot, .js .wcard svg:not(.anim) .dot { opacity:0; } }
+@media (max-width:800px) { .replay { display:none; } }

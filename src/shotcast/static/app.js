@@ -88,9 +88,10 @@
 
 (function () {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = matchMedia('(max-width: 800px)').matches;      // phones skip the shot animation: it costs more than it adds
   const NS = 'http://www.w3.org/2000/svg';
   function play(svg, total) {
-    if (reduce) return;
+    if (reduce || phone) return;
     svg.classList.remove('anim'); svg.querySelectorAll('.trail').forEach(t => t.remove());
     const dots = [...svg.querySelectorAll('.dot')], first = dots[0];
     if (!first) return;
@@ -111,7 +112,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('anim')));   // no forced reflow
   }
   function count(el) {
-    const to = +el.dataset.count; if (reduce || !to) return;
+    const to = +el.dataset.count; if (reduce || phone || !to) return;
     const t0 = performance.now(), dur = 1400;
     (function tick(t) {
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
@@ -134,8 +135,11 @@
     document.querySelectorAll('.wcard .pitch').forEach(p => io.observe(p));
   }
 
-  /* a table that scrolls sideways must be reachable and named for keyboard and screen-reader users */
-  document.querySelectorAll('.tablewrap').forEach(el => {
-    if (el.scrollWidth > el.clientWidth) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Table, scrolls sideways'); }
-  });
+  /* a table that scrolls sideways must be reachable and named for keyboard and screen-reader users.
+     Measured when the browser is idle, so it never forces a layout while the page is still starting. */
+  (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => {
+    document.querySelectorAll('.tablewrap').forEach(el => {
+      if (el.scrollWidth > el.clientWidth) { el.tabIndex = 0; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Table, scrolls sideways'); }
+    });
+  }, { timeout: 2000 });
 })();
