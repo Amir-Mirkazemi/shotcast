@@ -254,3 +254,16 @@ def test_thumbnail_maps_are_capped_keep_every_goal_and_skip_tooltips():
     assert drawn == 120 and svg.count("class=\"dot ") == 120 and svg.count("s-goal") == 8 and "<title>" not in svg
     full, n = site.shot_map(shots)
     assert n == 408 and "<title>" in full                     # the full-size map keeps every shot and its tooltip
+
+
+def test_landing_pages_inline_a_minified_stylesheet_and_other_pages_link_to_it(tmp_path):
+    s = LocalStore(tmp_path / "data")
+    _put(s, "eng.1", "1", "2025-08-16T14:00Z", [_p("A", "Some Player", 4, 3, goals=1, aid="1")],
+         lineup=[{"team": "A", "athlete_id": "1", "player": "Some Player", "minutes": 90}])
+    out = tmp_path / "site"
+    site.build(s, out)
+    home = (out / "index.html").read_text()
+    assert "<style>" in home and 'href="style.css"' not in home and "/*" not in home.split("</style>")[0]
+    assert 'href="style.css"' in (out / "p-eng.1-1.html").read_text()      # a player page links to the shared file
+    css = (out / "style.css").read_text()
+    assert "\n" not in css and "@font-face" in css and "var(--accent-hi)" in css

@@ -269,3 +269,6 @@ footer { color:var(--muted); font-size:.82rem; padding:34px 0 48px; margin-top:4
 
 /* the cards below the first screen are drawn only when they scroll near */
 .wcard { content-visibility:auto; contain-intrinsic-size:auto 340px; }
+
+/* the hero map starts empty and fills when its animation begins, so dots never flash before they pop in */
+@media (prefers-reduced-motion:no-preference) { .js .stage svg:not(.anim) .dot, .js .wcard svg:not(.anim) .dot { opacity:0; } }

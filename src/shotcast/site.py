@@ -273,7 +273,22 @@ def _env() -> Environment:
 _ENV = _env()
 
 
+def minify_css(css: str) -> str:
+    """Comments and layout whitespace out: the same stylesheet, a fraction smaller."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"\s+", " ", css)
+    return re.sub(r" ?([{};]) ?", r"\1", css).strip()
+
+
+INLINE_CSS_PAGES = {"index.html", "league.html", "best.html", "forecast.html", "compare.html", "404.html"}
+_CSS = minify_css((STATIC / "style.css").read_text(encoding="utf-8"))
+
+
 def render(template: str, **ctx) -> str:
+    """Landing pages carry the stylesheet inside the HTML (one request fewer before the first paint); the
+    thousands of match and player pages link to the shared file instead, which the browser caches."""
+    if template in INLINE_CSS_PAGES:
+        ctx.setdefault("inline_css", _CSS)
     return _ENV.get_template(template).render(**ctx)
 
 
@@ -543,7 +558,10 @@ def _copy_static(out: Path) -> list[Path]:
         if src.is_file():
             dst = out / src.relative_to(STATIC)
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, dst)
+            if src.name == "style.css":
+                dst.write_text(_CSS, encoding="utf-8")
+            else:
+                shutil.copyfile(src, dst)
             made.append(dst)
     return made
 

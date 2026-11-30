@@ -108,7 +108,7 @@
         svg.insertBefore(ln, first);
       }
     });
-    void svg.getBoundingClientRect(); svg.classList.add('anim');
+    requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('anim')));   // no forced reflow
   }
   function count(el) {
     const to = +el.dataset.count; if (reduce || !to) return;
@@ -121,10 +121,12 @@
   }
   const stage = document.getElementById('stage-map');
   if (stage) {
-    const svg = stage.querySelector('svg'); play(svg, 3.4);
+    const svg = stage.querySelector('svg');
+    const later = window.requestIdleCallback || (f => setTimeout(f, 60));
+    later(() => play(svg, 3.4));                      // after the first paint, not before it
     const rp = document.getElementById('replay'); if (rp) rp.addEventListener('click', () => play(svg, 3.4));
   }
-  document.querySelectorAll('.stage [data-count]').forEach(count);
+  window.addEventListener('load', () => document.querySelectorAll('.stage [data-count]').forEach(count));
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (e.isIntersecting) { play(e.target.querySelector('svg'), 1.6); io.unobserve(e.target); }
