@@ -127,7 +127,7 @@ S3 (one JSON per match) -> site.py (prepares data) -> Jinja2 templates -> static
 |---|---|---|
 | Markup | Jinja2 templates in `src/shotcast/templates/` | HTML lives in templates; `site.py` only prepares plain data (dicts and lists) |
 | Styling | One `style.css`, navy and emerald theme, light mode via a toggle | No build step, no CSS framework |
-| Type and icons | Inter (self-hosted) and a Lucide SVG sprite | No third-party requests at runtime |
+| Type and icons | Inter (self-hosted) and a Lucide SVG sprite | No third-party font or icon requests |
 | Charts | Apache ECharts (self-hosted, loaded only on player pages) for breakdowns; hand-built SVG for shot maps | Interactive tooltips where it helps, crisp SVG where positions matter |
 | Behaviour | Small vanilla JS files, one per page that needs it | `app.js` is 2.6 KB gzipped |
 | Tests | Pytest for the data, Playwright for the browser (`tests/e2e`) | Search, theme, tabs, news filters, charts, mobile menu, no horizontal scroll |
@@ -137,7 +137,8 @@ Frontend budget (gzipped): `style.css` 5.2 KB, `app.js` 2.6 KB, Inter 48 KB, ECh
 Engineering decisions worth knowing:
 - Shot-map dots, avatars (a generic shirt in the club's main colours) and stat notes are generated from data. No
   player photos, crests or sponsor logos are used.
-- Fonts, icons and charts are vendored so a page view sends nothing to a third party.
+- Fonts, icons and charts are vendored. When the repository variable `CF_BEACON_TOKEN` is set, pages also load Cloudflare Web Analytics, which counts visits without cookies and collects no personal data; without it, a page view sends nothing to a third party.
+- Set the repository variable `SITE_URL` (for example a custom domain) to change the public address used in link previews and the sitemap.
 - News stories are computed from the stored matches with plain statistics, not written by a language model.
 - The browser tests caught a real bug (the `hidden` attribute losing to a `display` rule), which is why they exist.
 

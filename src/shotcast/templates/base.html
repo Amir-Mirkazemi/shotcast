@@ -44,5 +44,6 @@ Match data from ESPN's public endpoints (unofficial). Not affiliated with ESPN o
 </main>
 <script src="app.js"></script>
 {% block scripts %}{% endblock %}
+{% if BEACON %}<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ BEACON }}"}'></script>{% endif %}
 </body>
 </html>

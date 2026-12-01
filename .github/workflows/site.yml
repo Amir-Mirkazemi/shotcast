@@ -34,9 +34,12 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: us-east-1
           SHOTCAST_ROOT: s3://${{ vars.S3_BUCKET }}/pitchline
+          # optional repository variables: the public address once a custom domain works, and the analytics token
+          SITE_URL_VAR: ${{ vars.SITE_URL }}
+          CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
         run: |
           OWNER=$(echo "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
-          export SITE_URL="https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          export SITE_URL="${SITE_URL_VAR:-https://${OWNER}.github.io/${GITHUB_REPOSITORY#*/}}"
           python -m shotcast.site --out site --top 50
       - uses: actions/upload-pages-artifact@v3
         with:

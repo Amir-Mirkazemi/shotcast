@@ -29,7 +29,7 @@
 <li>Storage holds parsed results, not raw ESPN responses, which keeps it small and cheap.</li>
 <li>Players are keyed by ESPN athlete id so same-name players never merge.</li>
 <li>Forecasts are saved before matches and graded after, so the scorecard cannot be rewritten with hindsight.</li>
-<li>Fonts, icons and charts are served from the site itself, so a visit makes no third-party requests.</li>
+<li>Fonts, icons and charts are served from the site itself.{% if BEACON %} The only third-party request is Cloudflare Web Analytics, which counts visits without cookies and collects no personal data.{% else %} A visit makes no third-party requests.{% endif %}</li>
 <li>Everything runs on free tiers plus a few cents of S3 storage.</li>
 </ul>
 <p class="note">Code, tests and design notes: <a href="{{ REPO_URL }}">GitHub repository</a>. Built by {{ OWNER }}.</p>

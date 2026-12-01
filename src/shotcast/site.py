@@ -54,6 +54,9 @@ OWNER_LINKS = (("LinkedIn", "https://www.linkedin.com/in/amir-mirkazemi/"),
                ("GitHub", "https://github.com/Amir-Mirkazemi"), ("amirdata.com", "https://www.amirdata.com/"))
 # absolute address of the published site, needed for link previews (set by the workflow)
 SITE_URL = os.environ.get("SITE_URL", "").rstrip("/")
+# Cloudflare Web Analytics site token (32 hex characters). Empty means no analytics script on any page.
+_beacon = os.environ.get("CF_BEACON_TOKEN", "").strip().lower()
+BEACON = _beacon if re.fullmatch(r"[0-9a-f]{32}", _beacon) else ""
 # in GitHub Actions the link follows the repository name, so renaming the repo does not break it
 REPO_URL = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "Amir-Mirkazemi/shotcast")
 
@@ -263,7 +266,7 @@ def _fmt(v, nd=2):
 def _env() -> Environment:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html"]),
                       trim_blocks=True, lstrip_blocks=True)
-    env.globals.update(SITE_NAME=SITE_NAME, OWNER=OWNER, OWNER_LINKS=OWNER_LINKS, REPO_URL=REPO_URL, SITE_URL=SITE_URL,
+    env.globals.update(SITE_NAME=SITE_NAME, OWNER=OWNER, OWNER_LINKS=OWNER_LINKS, REPO_URL=REPO_URL, SITE_URL=SITE_URL, BEACON=BEACON,
                        NAV=NAV, lname=lname, KIND_LABEL=KIND_LABEL,
                        avatar=lambda *a, **k: Markup(avatar(*a, **k)), fmt=_fmt)
     env.filters["thousands"] = lambda v: f"{v:,}"

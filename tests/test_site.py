@@ -267,3 +267,17 @@ def test_landing_pages_inline_a_minified_stylesheet_and_other_pages_link_to_it(t
     assert 'href="style.css"' in (out / "p-eng.1-1.html").read_text()      # a player page links to the shared file
     css = (out / "style.css").read_text()
     assert "\n" not in css and "@font-face" in css and "var(--accent-hi)" in css
+
+
+def test_analytics_script_appears_only_with_a_valid_token(tmp_path, monkeypatch):
+    s = LocalStore(tmp_path / "data")
+    _put(s, "eng.1", "1", "2025-08-16T14:00Z", [_p("A", "Some Player", 4, 3, goals=1, aid="1")],
+         lineup=[{"team": "A", "athlete_id": "1", "player": "Some Player", "minutes": 90}])
+    site.build(s, tmp_path / "off")
+    assert "cloudflareinsights" not in (tmp_path / "off" / "index.html").read_text()
+    assert "makes no third-party requests" in (tmp_path / "off" / "how.html").read_text()
+    monkeypatch.setitem(site._ENV.globals, "BEACON", "0123456789abcdef0123456789abcdef")
+    site.build(s, tmp_path / "on")
+    home = (tmp_path / "on" / "index.html").read_text()
+    assert 'data-cf-beacon=\'{"token": "0123456789abcdef0123456789abcdef"}\'' in home and "defer" in home
+    assert "Cloudflare Web Analytics" in (tmp_path / "on" / "how.html").read_text()
