@@ -2,6 +2,8 @@
 
 **Live site: https://amir-mirkazemi.github.io/shotcast/** · [Data health](https://amir-mirkazemi.github.io/shotcast/health.html) · [Method](https://amir-mirkazemi.github.io/shotcast/method.html)
 
+[![ci](https://github.com/Amir-Mirkazemi/shotcast/actions/workflows/ci.yml/badge.svg)](https://github.com/Amir-Mirkazemi/shotcast/actions/workflows/ci.yml) [![data-quality](https://github.com/Amir-Mirkazemi/shotcast/actions/workflows/data_quality.yml/badge.svg)](https://github.com/Amir-Mirkazemi/shotcast/actions/workflows/data_quality.yml) [![site](https://github.com/Amir-Mirkazemi/shotcast/actions/workflows/site.yml/badge.svg)](https://github.com/Amir-Mirkazemi/shotcast/actions/workflows/site.yml)
+
 Shotcast is a soccer data project built end to end. A nightly pipeline collects match data for the big five European leagues, the Champions League, MLS, the AFC Champions League, the Saudi Pro League, the World Cup and the Euros, validates it, and rebuilds a public website that ranks shooters, draws shot maps, forecasts shots on target and publishes a scorecard of how those forecasts turn out.
 
 ![Shotcast home](docs/img/site-home.png)
@@ -41,7 +43,7 @@ flowchart LR
 
 Nightly flow: `espn-backfill` (last five days) → `data-quality` (warehouse load, dbt, health check) → `forecast` → `site`.
 
-## Scale (live numbers from the health page, 2026-11-29)
+## Scale at v1.0.0 (from the live health page, 2026-11-30)
 
 | | |
 |---|---|
@@ -147,14 +149,14 @@ Run the browser tests locally: `pip install playwright && playwright install chr
 To add screenshots: open the deployed site, save images into `docs/img/` and reference them here. (Screenshots of a
 synthetic sample would show made-up numbers next to real player names, so none are committed.)
 
-## Newest additions
+## Site features
 
 - **Shot Notes and News**: stat stories (hat-tricks, form, shot-heavy matches, per-90 and accuracy leaders) written
   automatically from the stored matches (`notes.py`), with competition, story-type and date filters.
 - **Players to watch**: cards with a club-colour shirt avatar, a mini shot map and big numbers.
 - **Match Day**: live scores with the model's pre-match shots-on-target forecast under each fixture.
 
-### Site features
+### How the main pages work
 
 | Feature | Where | How it works |
 |---|---|---|
@@ -178,7 +180,7 @@ Built with Python, AWS S3 (optional), Parquet, dbt, DuckDB, Airflow, GitHub Acti
 
 ![Chance creators](docs/img/creators.png)
 
-## What it answers
+### What it answers
 
 - **Who creates the best chances?** Ranked by *xG assisted per 90*: the expected-goals value of the shots a player's passes set up, adjusted for minutes played.
 - **Where do they create from?** A pitch map of every pass that led to a shot.
@@ -187,7 +189,7 @@ Built with Python, AWS S3 (optional), Parquet, dbt, DuckDB, Airflow, GitHub Acti
 
 On the 2022 World Cup (players with at least 300 minutes), Antoine Griezmann and Raphinha lead on xG assisted per 90, with Lionel Messi third; by total volume, Griezmann is first and Messi second.
 
-## Architecture
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -204,7 +206,7 @@ flowchart LR
     J[GitHub Actions CI] -.lint, unit tests,<br/>sample run + dbt tests.-> F
 ```
 
-## Scale (as built)
+### Scale (as built)
 
 | | |
 |---|---|
@@ -215,7 +217,7 @@ flowchart LR
 | dbt | 16 models, 44 data tests, all passing |
 | Speed | Raw to Parquet in about 18 s; full dbt build (models and tests) in about 4 s |
 
-## Data quality: what is actually tested
+### Data quality: what is actually tested
 
 The tests are written to catch the failures that really happen in pipelines:
 
@@ -227,7 +229,7 @@ The tests are written to catch the failures that really happen in pipelines:
 
 I checked that these tests *fail* when they should by deliberately deleting a match's events and by corrupting an xG value; both were caught.
 
-## Design decisions
+### Design decisions
 
 | Decision | Why |
 |---|---|
@@ -240,7 +242,7 @@ I checked that these tests *fail* when they should by deliberately deleting a ma
 | **dbt and the pipeline in their own virtualenv inside the Airflow image** | Keeps dbt's dependencies from clashing with Airflow's pinned ones. |
 | **Summary task runs even if dbt fails** | The health page always reflects the latest run, including failures. |
 
-## Run it
+### Run it
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -263,7 +265,7 @@ docker compose -f orchestration/docker-compose.yml up --build   # UI on http://l
 ```
 The DAG `shotcast_daily` runs `ingest_raw -> build_bronze -> dbt_build -> dbt_summary` every day at 09:00 UTC.
 
-## Project layout
+### Project layout
 
 ```
 config/            which competitions to load
@@ -275,14 +277,14 @@ tests/             unit tests (ingest retries, idempotency, S3 via moto, bronze,
 .github/workflows/ CI: lint, tests, sample pipeline with all dbt tests, DAG import check
 ```
 
-## Known limitations (and what I'd do next)
+### Known limitations (and what I'd do next)
 
 - **Minutes are approximate.** Computed from the starting XI and substitutions; red cards aren't modelled.
 - **Open data only covers selected competitions.** Widening the warehouse is one line in `config/sources.yml`, but not every league or season is available for free.
 - **"Progressive pass" is a simplified definition** (documented in `int_passes.sql`), not a provider standard.
 - **Next:** incremental dbt models once the data grows, a published `dbt docs` site, and a data-freshness alert from Airflow.
 
-## Data and credit
+### Data and credit
 
 Match data is [StatsBomb Open Data](https://github.com/statsbomb/open-data). Please read their licence and user agreement
 before publishing analysis built on it; it requires crediting StatsBomb as the source.
